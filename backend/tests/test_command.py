@@ -6,10 +6,10 @@ from app.command import run_mission,run_policy,fault_map,MAX_BUDGET
 
 client=TestClient(app)
 
-def test_health_v8():
+def test_health_v10():
     response=client.get('/api/health')
     assert response.status_code==200
-    assert response.json()['version']=='8.0.0'
+    assert response.json()['version']=='10.0.0'
 
 def test_briefing_precedes_execution():
     briefing=client.post('/api/scenario',json={'seed':912}).json()

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // Lightweight procedural habitat model. No remote assets, so Vercel needs no model hosting.
-const OCEAN=0x17485c, AQUA=0x55f5d7, AMBER=0xffcf4a, RED=0xff3557;
+const OCEAN=0x23536a, AQUA=0x40ebce, AMBER=0xffc94b, RED=0xff3558;
 const rand=(n)=>{const x=Math.sin(n*127.1+78.233)*43758.5453;return x-Math.floor(x);};
 const mat=(color,metalness=.45,roughness=.42,emissive=0x000000,emissiveIntensity=.15)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity});
 function mesh(geometry,material,parent,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m;}
@@ -25,7 +25,7 @@ export function createTwin(container,config,onSelect){
   let renderer;
   try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});}
   catch(e){container.textContent='WebGL 3D를 사용할 수 없습니다. 브라우저 하드웨어 가속을 확인해 주세요.';return {setFrame(){},setSelected(){},setScenario(){},reset(){},dispose(){}};}
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
   // Canvas backing pixels differ from CSS pixels on Retina/HiDPI screens.
   // Without explicit CSS sizing the canvas can overflow the clipped viewport,
   // making the base appear far down and to the right.
@@ -34,22 +34,22 @@ export function createTwin(container,config,onSelect){
   renderer.domElement.style.height='100%';
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.95;
+  renderer.toneMappingExposure=1.55;
   renderer.setClearColor(OCEAN,1);container.appendChild(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(OCEAN);
-  scene.fog=new THREE.FogExp2(0x245f72,.0045);
+  scene.fog=new THREE.FogExp2(0x356e83,.0035);
   const camera=new THREE.PerspectiveCamera(44,1,.1,260);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true;controls.dampingFactor=.065;controls.minDistance=5;controls.maxDistance=140;
-  controls.maxPolarAngle=Math.PI*.485;
-  const homeTarget=new THREE.Vector3(0,1.0,0),targetPosition=new THREE.Vector3();
-  const homeDirection=new THREE.Vector3(.70,1.00,1.12).normalize();
-  let homeDistance=62;
+  controls.maxPolarAngle=Math.PI*.485;controls.enablePan=false;
+  const homeTarget=new THREE.Vector3(0,.9,0),targetPosition=new THREE.Vector3();
+  const homeDirection=new THREE.Vector3(.78,1.15,1.30).normalize();
+  let homeDistance=54;
   controls.target.copy(homeTarget);
   let focusing=false;
-  scene.add(new THREE.HemisphereLight(0xe6fcff,0x3b6b7a,3.2));
-  const key=new THREE.DirectionalLight(0xffffff,4.3);key.position.set(-13,26,19);scene.add(key);
-  const fill=new THREE.DirectionalLight(0x80e8ff,2.3);fill.position.set(24,12,-21);scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xe6faff,0x547c8a,3.4));
+  const key=new THREE.DirectionalLight(0xffffff,3.65);key.position.set(-13,26,19);scene.add(key);
+  const fill=new THREE.DirectionalLight(0x9de9ff,2.15);fill.position.set(24,12,-21);scene.add(fill);
   // Uneven seabed, not a CAD grid. A faint platform grid is drawn above it.
   const terrainGeo=new THREE.PlaneGeometry(49,43,70,58);
   terrainGeo.rotateX(-Math.PI/2);
@@ -59,10 +59,10 @@ export function createTwin(container,config,onSelect){
     attr.setY(i,-1.25+Math.sin(x*.48)*.14+Math.cos(z*.55)*.11+Math.sin((x+z)*.28)*.12);
   }
   terrainGeo.computeVertexNormals();
-  mesh(terrainGeo,mat(0x386b78,.03,.89),scene,0,0,0);
+  mesh(terrainGeo,mat(0x4d8292,.04,.92),scene,0,0,0);
   const guide=new THREE.GridHelper(45,45,0x6296a1,0x3c7483);
-  guide.position.set(0,-.93,0);guide.material.transparent=true;guide.material.opacity=.25;scene.add(guide);
-  const rockMat=mat(0x547f88,.08,.90), rockGeo=new THREE.DodecahedronGeometry(1,0);
+  guide.position.set(0,-.93,0);guide.material.transparent=true;guide.material.opacity=.08;scene.add(guide);
+  const rockMat=mat(0x6c94a0,.08,.90), rockGeo=new THREE.DodecahedronGeometry(1,0);
   for(let i=0;i<85;i++){
     const x=-25+rand(i*13+1)*50,z=-22+rand(i*13+2)*44;
     if(Math.hypot(x/1.2,z/1.0)<17)continue;
@@ -78,9 +78,9 @@ export function createTwin(container,config,onSelect){
   }
   const particleGeo=new THREE.BufferGeometry();particleGeo.setAttribute('position',new THREE.BufferAttribute(particlePositions,3));
   const particles=new THREE.Points(particleGeo,new THREE.PointsMaterial({color:0x75d5e7,size:.055,transparent:true,opacity:.12,depthWrite:false}));scene.add(particles);
-  const hullMat=mat(0x85b9c6,.58,.32),trimMat=mat(0xe5f5f7,.65,.22),darkMat=mat(0x315f73,.58,.36);
+  const hullMat=mat(0xa2cdd8,.50,.34),trimMat=mat(0xf1fbff,.64,.23),darkMat=mat(0x426c81,.58,.38);
   const glassMat=new THREE.MeshPhysicalMaterial({color:0x8ff4ff,metalness:.16,roughness:.12,transparent:true,opacity:.88,emissive:0x297f99,emissiveIntensity:.78});
-  const conduitMat=mat(0x91b9c5,.60,.30),floorMat=mat(0x38687b,.42,.50);
+  const conduitMat=mat(0xc1dce5,.56,.32),floorMat=mat(0x507c8c,.40,.55);
   const safeMat=new THREE.MeshStandardMaterial({color:AQUA,emissive:0x0b9e99,emissiveIntensity:.85,metalness:.2,roughness:.3});
   const pos={},modules={},hits=[],buildings={};
   for(const [id,r] of Object.entries(config.rooms))pos[id]=new THREE.Vector3(r.x,0,r.z);
@@ -101,6 +101,12 @@ export function createTwin(container,config,onSelect){
     const a=i*Math.PI/8;
     mesh(new THREE.BoxGeometry(.28,.13,.50),mat(i%4===0?0x73c8d2:0x3e8291,.5,.4),campus,Math.cos(a)*5.12,-.74,Math.sin(a)*5.12).rotation.y=-a;
   }
+  // Navigation lights make the hub and its spokes legible against the seabed.
+  for(let k=0;k<24;k++){
+    const a=k*Math.PI/12;
+    mesh(new THREE.BoxGeometry(.18,.06,.28),new THREE.MeshBasicMaterial({color:k%3===0?0xffd48b:0x8feef0}),
+      campus,Math.cos(a)*5.22,-.66,Math.sin(a)*5.22).rotation.y=-a;
+  }
   // Radial dock pads provide a clear architectural hierarchy even at a distance.
   for(let i=1;i<10;i++){
     const a=2*Math.PI*(i-1)/9-Math.PI/2;
@@ -110,11 +116,68 @@ export function createTwin(container,config,onSelect){
     rim.rotation.x=Math.PI/2;
   }
   const buildingKinds=['command','lab','power','habitat','life','medical','hangar','utility','comms','emergency'];
+  // Architectural accents are non-interactive; the 30 room IDs stay authoritative.
+  const accent=mat(0xcce9f1,.68,.23),blueGlow=new THREE.MeshBasicMaterial({color:0x79e5fa}),
+    amberGlow=new THREE.MeshBasicMaterial({color:0xffd27b});
+  function architecture(group,kind,variant){
+    if(variant!==2)return;
+    const tower=(x,z,r,h,material=accent)=>mesh(new THREE.CylinderGeometry(r*.78,r,h,18),material,group,x,h/2,z);
+    if(kind==='command'){
+      // One dominant command complex, with a taller core and 3 radial service bridges.
+      for(let k=0;k<6;k++){
+        const a=k*Math.PI/3;
+        const x=Math.cos(a)*2.64,z=Math.sin(a)*2.64;
+        tower(x,z,.16,1.15,accent);
+        mesh(new THREE.SphereGeometry(.19,12,8),blueGlow,group,x,1.22,z);
+      }
+      for(const [rad,height] of [[2.65,.30],[2.43,1.20]]){
+        const ring=mesh(new THREE.TorusGeometry(rad,.07,9,64),accent,group,0,height,0);
+        ring.rotation.x=Math.PI/2;
+      }
+      const roof=mesh(new THREE.CylinderGeometry(1.04,1.18,.17,32),accent,group,0,3.35,0);
+      mesh(new THREE.SphereGeometry(.68,24,12,0,Math.PI*2,0,Math.PI/2),glassMat,group,0,3.45,0);
+    }else if(kind==='power'){
+      for(const x of [-.8,.8]){
+        tower(x,-.15,.31,1.85,darkMat);
+        for(const y of [.42,1.1,1.85]){
+          const ring=mesh(new THREE.TorusGeometry(.30,.055,8,22),blueGlow,group,x,y,-.15);ring.rotation.x=Math.PI/2;
+        }
+      }
+    }else if(kind==='lab'){
+      for(const x of [-.82,.82])mesh(new THREE.SphereGeometry(.40,18,12),glassMat,group,x,.72,0);
+      mesh(new THREE.CylinderGeometry(.13,.13,.75,12),accent,group,0,.85,0);
+    }else if(kind==='habitat'){
+      for(const x of [-.8,.8])mesh(new THREE.SphereGeometry(.50,20,12,0,Math.PI*2,0,Math.PI/2),glassMat,group,x,.58,0);
+    }else if(kind==='life'){
+      for(const x of [-.68,.68]){
+        tower(x,0,.29,1.4,glassMat);
+        mesh(new THREE.SphereGeometry(.30,16,8),accent,group,x,1.45,0);
+      }
+    }else if(kind==='medical'){
+      mesh(new THREE.BoxGeometry(.65,.14,.18),blueGlow,group,0,1.18,0);
+      mesh(new THREE.BoxGeometry(.18,.14,.65),blueGlow,group,0,1.18,0);
+    }else if(kind==='hangar'){
+      mesh(new THREE.BoxGeometry(1.85,.18,1.55),accent,group,0,.73,0);
+      for(const x of [-.76,.76])tower(x,.52,.11,.75,accent);
+    }else if(kind==='comms'){
+      tower(0,0,.13,1.75,accent);
+      const dish=mesh(new THREE.ConeGeometry(.66,.28,24),accent,group,0,2.0,0);dish.rotation.z=Math.PI;
+    }else if(kind==='emergency'){
+      for(const x of [-.7,.7]){
+        tower(x,0,.18,1.45,accent);
+        mesh(new THREE.SphereGeometry(.17,12,8),amberGlow,group,x,1.55,0);
+      }
+    }else{
+      tower(-.7,0,.32,1.15,darkMat);tower(.7,0,.32,1.15,glassMat);
+    }
+  }
   const statusMaterials=[];
   for(const [id,r] of Object.entries(config.rooms)){
     const buildingIndex=Math.max(0,Math.min(9,Number(r.building_id.slice(1))-1));
     const kind=buildingKinds[buildingIndex];const variant=Number(id.split('-')[1]);
     const g=new THREE.Group();g.position.copy(pos[id]);scene.add(g);
+    // Satellites should read as facilities rather than tiny identical dots.
+    if(buildingIndex!==0)g.scale.setScalar(1.12);
     // Raised foundation and segmented illuminated outer safety rail.
     mesh(new THREE.CylinderGeometry(.92,.98,.18,24),floorMat,g,0,-.67,0);
     mesh(new THREE.CylinderGeometry(.79,.85,.14,24),darkMat,g,0,-.52,0);
@@ -178,8 +241,9 @@ export function createTwin(container,config,onSelect){
         window.rotation.y=angle;
       }
     }
+    architecture(g,kind,variant);
     // Restrained facility-specific hues avoid the uniform toy-block appearance.
-    const hullPalette=[0x9dd1dc,0x83c9d6,0xabbddc,0x88c7d7,0x7dd3c6,0xa1c7d9,0x8db5d3,0xa5c4c3,0x85c6e2,0xa3bdd6];
+    const hullPalette=[0xc7e9f2,0x98d9e5,0xd5c6ef,0xaed9e6,0x9ee5d4,0xd1e0ee,0xb6c8e8,0xb6e2df,0xa7d3ee,0xd4d8ed];
     body.material=hullMat.clone();body.material.color.setHex(hullPalette[buildingIndex]);
     const baseHullColor=body.material.color.clone();
     body.userData.room=id;hits.push(body);
@@ -220,6 +284,49 @@ export function createTwin(container,config,onSelect){
       buildings[r.building_id]=g;
     }
   }
+  // Project crisp HTML incident callouts onto their real 3D locations.
+  // Unlike tiny WebGL text sprites, these remain readable at normal zoom.
+  const markerLayer=container.parentElement.querySelector('#sceneMarkers');
+  const incidentTags=new Map();
+  const projected=new THREE.Vector3();
+  let showTags=true;
+  function syncIncidentTags(){
+    if(!markerLayer)return;
+    markerLayer.replaceChildren();incidentTags.clear();
+    for(const e of events){
+      const tag=document.createElement('div');
+      tag.className='scene-incident-tag';tag.setAttribute('role','presentation');
+      const title=document.createElement('strong');title.textContent=`${e.emoji||'⚠'} ${e.name}`;
+      const detail=document.createElement('span');detail.textContent=`${e.building||e.room} · 강도 ${e.severity}/5`;
+      tag.append(title,detail);markerLayer.append(tag);incidentTags.set(e.id,{element:tag,event:e});
+    }
+  }
+  function updateIncidentTags(){
+    if(!markerLayer)return;
+    const rect=container.getBoundingClientRect();
+    const width=rect.width,height=rect.height;
+    for(const {element,event:e} of incidentTags.values()){
+      const active=frameMinute!==null&&frameMinute>=e.start&&frameMinute<e.start+e.duration;
+      const upcoming=frameMinute===null||frameMinute<e.start;
+      const visible=showTags&&(active||upcoming);
+      if(!visible||!pos[e.room]){element.style.display='none';continue;}
+      const room=modules[e.room];
+      projected.copy(pos[e.room]).add(new THREE.Vector3(0,room?.g.scale.x>1?4.5:5.7,0)).project(camera);
+      const x=(projected.x*.5+.5)*width,y=(-projected.y*.5+.5)*height;
+      if(projected.z>1||x<15||x>width-15||y<15||y>height-20){element.style.display='none';continue;}
+      element.style.display='grid';element.style.left=`${x}px`;element.style.top=`${y}px`;
+      element.classList.toggle('is-live',active);
+      element.classList.toggle('is-upcoming',!active);
+    }
+  }
+  function setTagsVisible(value){showTags=Boolean(value);updateIncidentTags();}
+  function focusIncident(){
+    const active=events.filter(e=>frameMinute!==null&&frameMinute>=e.start&&frameMinute<e.start+e.duration);
+    const upcoming=events.filter(e=>frameMinute===null||frameMinute<e.start);
+    const target=(active.sort((a,b)=>b.severity-a.severity)[0]||upcoming.sort((a,b)=>a.start-b.start)[0]);
+    if(!target)return null;
+    setSelected(target.room);onSelect?.(target.room);return target.room;
+  }
   // Highlight prospective incident sites in the preview, without advancing the simulation.
   let events=[],selected='B01-2',frameMinute=null,raf=0,running=true,elapsed=0;
   function updateVisuals(){
@@ -248,7 +355,7 @@ export function createTwin(container,config,onSelect){
       m.beaconLight.intensity=danger?4.5:warning?1.8:0;
       m.locator.material.color.setHex(color);
       m.locator.material.opacity=danger?1:warning?.92:0;
-      m.markerLabel.visible=danger||preview;
+      m.markerLabel.visible=false; // HTML callouts are clearer than distant 3D text.
       if(m.markerLabel.visible){
         const incident=activeEvents[0]||scheduled[0];
         const caption=active?`사고 발생 · ${incident?.name||id}`:preview?`발생 예정 · ${incident?.name||id}`:`위험 구역 · ${id}`;
@@ -263,7 +370,9 @@ export function createTwin(container,config,onSelect){
       }
     }
   }
-  function setScenario(next){events=Array.isArray(next)?next:[];frameMinute=null;for(const m of Object.values(modules)){m.risk=0;m.water.scale.y=1;m.water.position.y=-.38;}updateVisuals();}
+  function setScenario(next){events=Array.isArray(next)?next:[];frameMinute=null;
+    for(const m of Object.values(modules)){m.risk=0;m.water.scale.y=1;m.water.position.y=-.38;}
+    syncIncidentTags();updateVisuals();updateIncidentTags();}
   function setFrame(frame){
     frameMinute=Number.isFinite(frame?.minute)?frame.minute:null;
     for(const [id,m] of Object.entries(modules)){
@@ -271,7 +380,7 @@ export function createTwin(container,config,onSelect){
       const h=Math.max(.018,Math.min(.62,(Number(v?.water)||0)/100*.62));
       m.water.scale.y=h/.018;m.water.position.y=-.38+h/2;
     }
-    updateVisuals();
+    updateVisuals();updateIncidentTags();
   }
   function setSelected(id){
     if(!modules[id])return;
@@ -299,6 +408,14 @@ export function createTwin(container,config,onSelect){
     camera.position.copy(homeTarget).addScaledVector(homeDirection,homeDistance);
     controls.update();
   };
+  function setView(mode){
+    focusing=false;hasInteracted=false;
+    controls.target.copy(homeTarget);
+    const direction=mode==='top'?new THREE.Vector3(.01,1,.015).normalize():
+      mode==='front'?new THREE.Vector3(.06,.52,1.0).normalize():homeDirection;
+    camera.position.copy(homeTarget).addScaledVector(direction,homeDistance);
+    controls.update();
+  }
   // Double click empty space to return to whole-base view.
   renderer.domElement.addEventListener('dblclick',resetCamera);
   function resize(){
@@ -310,11 +427,17 @@ export function createTwin(container,config,onSelect){
     const halfVerticalFov=THREE.MathUtils.degToRad(camera.fov*.5);
     const halfHorizontalFov=Math.atan(Math.tan(halfVerticalFov)*camera.aspect);
     const limitingHalfFov=Math.min(halfVerticalFov,halfHorizontalFov);
-    homeDistance=Math.max(50,20.5/Math.sin(limitingHalfFov)*1.12);
+    // Fit based on actual module coordinates, not the oversized seabed plane.
+    const radius=Math.max(17.6,...Object.values(config.rooms).map(r=>Math.hypot(r.x,r.z)+2.2));
+    homeDistance=Math.max(43,radius/Math.sin(limitingHalfFov)*1.07);
     if(!focusing && !hasInteracted)resetCamera();
   }
   const observer=new ResizeObserver(resize);observer.observe(container);resize();
   const clock=new THREE.Clock();
+  // Avoid wasting GPU work while the tab is hidden.
+  let tabVisible=!document.hidden;
+  const onVisibility=()=>{tabVisible=!document.hidden;if(tabVisible)clock.getDelta();};
+  document.addEventListener('visibilitychange',onVisibility);
   function animate(){
     if(!running)return;raf=requestAnimationFrame(animate);
     elapsed+=Math.min(clock.getDelta(),.05);
@@ -336,11 +459,11 @@ export function createTwin(container,config,onSelect){
       }
       if(id===selected)m.selection.material.opacity=.65+.30*(.5+.5*Math.sin(elapsed*2.5));
     }
-    controls.update();renderer.render(scene,camera);
+    controls.update();if(tabVisible){updateIncidentTags();renderer.render(scene,camera);}
   }
   updateVisuals();animate();
-  return {setSelected,setFrame,setScenario,reset:resetCamera,dispose(){
-    running=false;cancelAnimationFrame(raf);observer.disconnect();
+  return {setSelected,setFrame,setScenario,setView,focusIncident,setTagsVisible,reset:resetCamera,dispose(){
+    running=false;cancelAnimationFrame(raf);observer.disconnect();document.removeEventListener('visibilitychange',onVisibility);markerLayer?.replaceChildren();incidentTags.clear();
     renderer.domElement.removeEventListener('pointerdown',down);
     renderer.domElement.removeEventListener('pointerup',up);
     renderer.domElement.removeEventListener('dblclick',resetCamera);

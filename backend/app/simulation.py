@@ -113,29 +113,37 @@ def distance_map(origin,max_dist=3):
     return distances
 
 def procedural_events(seed=None, count=None, steps=30):
-    rng=random.Random(seed)
-    count=count if count is not None else rng.randint(3,7)
-    if not 1<=count<=10: raise ValueError('Invalid count')
-    keys=list(EVENTS)
-    chosen_rooms=rng.sample(ROOM_IDS,count)
-    chosen_types=rng.sample(keys,min(count,len(keys)))
-    return [{'id':f'E{i+1:02d}','type':chosen_types[i%len(chosen_types)],
-             'room':chosen_rooms[i],'severity':rng.randint(1,5),
-             'start':rng.randint(0,max(0,steps-8)),'duration':rng.randint(7,14)}
-            for i in range(count)]
+    """Seeded synthetic incidents, each entirely inside the simulation horizon."""
+    rng = random.Random(seed)
+    count = count if count is not None else rng.randint(3, 7)
+    if not 1 <= count <= 10: raise ValueError('Invalid count')
+    keys = list(EVENTS)
+    chosen_rooms = rng.sample(ROOM_IDS, count)
+    chosen_types = rng.sample(keys, min(count, len(keys)))
+    generated = []
+    for i in range(count):
+        severity = rng.randint(1, 5)
+        duration = rng.randint(7, min(14, steps))
+        start = rng.randint(0, min(steps - 8, steps - duration))
+        generated.append({'id': f'E{i+1:02d}', 'type': chosen_types[i % len(chosen_types)],
+                          'room': chosen_rooms[i], 'severity': severity,
+                          'start': start, 'duration': duration})
+    return generated
 
 def validate_events(raw,steps=30):
     if not isinstance(raw,list) or not 3<=len(raw)<=7: raise ValueError('event count')
     clean=[];occupied=set()
     for i,e in enumerate(raw):
         if not isinstance(e,dict): raise ValueError('event item')
-        kind=e.get('type');room=e.get('room');severity=e.get('severity');start=e.get('start')
+        kind=e.get('type');room=e.get('room');severity=e.get('severity');start=e.get('start');duration=e.get('duration',10)
         if kind not in EVENTS or room not in ROOMS or room in occupied: raise ValueError('type/room')
         if type(severity) is not int or not 1<=severity<=5: raise ValueError('severity')
         if type(start) is not int or not 0<=start<=steps-8: raise ValueError('start')
+        if type(duration) is not int or not 1<=duration<=steps or start+duration>steps:
+            raise ValueError('duration exceeds simulation horizon')
         occupied.add(room)
         clean.append({'id':f'E{i+1:02d}','type':kind,'room':room,'severity':severity,
-                      'start':start,'duration':10})
+                      'start':start,'duration':duration})
     return clean
 
 def simulate(events,steps=30,intervention=None):

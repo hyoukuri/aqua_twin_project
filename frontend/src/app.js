@@ -1,9 +1,9 @@
 import './style.css';
 import { createTwin } from './twin3d.js';
-const API=(import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/,'');
+const API=(import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')).replace(/\/$/,'');
 const $=id=>document.getElementById(id);
 const names={water:'침수',power:'전력',oxygen:'산소',temperature:'온도',pressure:'압력',air_quality:'공기 질',integrity:'구조 건전성',comms:'통신'};
-const policyNames={ml:'AI 지휘',rules:'규칙 기반',none:'무대응'};
+const policyNames={ml:'로컬 ML',rules:'규칙 기반',none:'무대응'};
 let config=null,scenario=null,mission=null,twin=null,minute=0,policy='ml',selected='B01-2',timer=null,loading=false;
 const text=(tag,value,className='')=>{const e=document.createElement(tag);e.textContent=String(value);if(className)e.className=className;return e;};
 function clear(node){node.replaceChildren();}
@@ -32,7 +32,7 @@ function eventRows(){
   }
   $('briefMeta').replaceChildren(...[
     ['MISSION STATUS','사건 브리핑 완료'],['EVENTS',`${scenario.events.length}건`],['TIME WINDOW',`${scenario.steps} MIN`],
-    ['GENERATION',scenario.generation_mode==='openrouter_llm'?'OPENROUTER AI':'절차적 난수']
+    ['GENERATION','시드 기반 난수']
   ].map(([a,b])=>{const div=document.createElement('div');div.append(text('small',a),text('b',b));return div;}));
   $('scenarioSeed').textContent=`SEED ${scenario.seed}`;
   $('scenarioHint').textContent='모든 사건을 확인한 뒤 시뮬레이션 시작 버튼을 누르세요.';
@@ -147,12 +147,12 @@ async function generate(){if(loading)return;loading=true;stop();hideError();$('g
   try{scenario=await api('/api/scenario',{});eventRows();twin?.setScenario(scenario.events);renderIncidentOverlay();$('report').textContent='시뮬레이션이 시작되면 보고서를 생성할 수 있습니다.';status('사고 브리핑 완료');
   }catch(e){showError(`시나리오 생성 실패: ${e.message}`);}finally{loading=false;$('generateBtn').disabled=false;$('generateBtn').textContent='✦ 새로운 사건 생성';}
 }
-async function start(){if(loading||!scenario)return;loading=true;hideError();$('startBtn').disabled=true;$('startBtn').textContent='AI 지휘 계산 중…';
+async function start(){if(loading||!scenario)return;loading=true;hideError();$('startBtn').disabled=true;$('startBtn').textContent='정책별 결과 계산 중…';
   try{mission=await api('/api/mission',{seed:scenario.seed,events:scenario.events});policy='ml';minute=0;
     document.querySelectorAll('#policySwitch button').forEach(b=>{b.disabled=false;b.classList.toggle('selected',b.dataset.policy==='ml');});
     $('playBtn').disabled=false;$('timeSlider').disabled=false;$('benchmarkBtn').disabled=false;$('reportBtn').disabled=false;
-    setPhase(3);renderCompare();renderDiagnosis();updateFrame();renderChart();status('AI 지휘 시뮬레이션 준비 완료');play();
-  }catch(e){showError(`시뮬레이션 실패: ${e.message}`);}finally{loading=false;$('startBtn').disabled=false;$('startBtn').textContent='▶ AI 대응 시뮬레이션 시작';}
+    setPhase(3);renderCompare();renderDiagnosis();updateFrame();renderChart();status('시뮬레이션 준비 완료');play();
+  }catch(e){showError(`시뮬레이션 실패: ${e.message}`);}finally{loading=false;$('startBtn').disabled=false;$('startBtn').textContent='▶ 대응 시뮬레이션 시작';}
 }
 function play(){if(!mission)return;if(timer){stop();return;}if(minute>=30)minute=0;
   $('playBtn').textContent='Ⅱ 일시정지';timer=setInterval(()=>{minute=Math.min(30,minute+1);updateFrame();renderChart();if(minute===30)stop();},Number($('speedSelect').value));
@@ -165,7 +165,7 @@ async function benchmark(){if(!scenario)return;$('benchmarkBtn').disabled=true;$
   }catch(e){showError(`벤치마크 실행 실패: ${e.message}`);}finally{$('benchmarkBtn').disabled=false;$('benchmarkBtn').textContent='▦ 여러 시나리오 벤치마크';}
 }
 async function report(){if(!mission)return;$('reportBtn').disabled=true;$('report').textContent='보고서 생성 중…';
-  try{const r=await api('/api/report',{events:mission.events,diagnosis:mission.diagnosis,recommendation:{name:'센서 관측 기반 ML 지휘 (비교 실험 포함)'},final:mission.final});$('report').textContent=`[${r.mode==='openrouter'?'OpenRouter 생성':'오프라인 요약'}]\n\n${r.text}`;}
+  try{const r=await api('/api/report',{events:mission.events,diagnosis:mission.diagnosis,recommendation:{name:'로컬 ML 대응 (비교 실험 포함)'},final:mission.final});$('report').textContent=`[서버 내부 자동 요약]\n\n${r.text}`;}
   catch(e){$('report').textContent=`보고서 오류: ${e.message}`;}finally{$('reportBtn').disabled=false;}
 }
 function setupNavigation(){
@@ -185,9 +185,24 @@ async function init(){
   $('playBtn').addEventListener('click',play);$('timeSlider').addEventListener('input',e=>{stop();minute=Number(e.target.value);updateFrame();renderChart();});
   $('speedSelect').addEventListener('change',()=>{if(timer){stop();play();}});
   $('benchmarkBtn').addEventListener('click',benchmark);$('reportBtn').addEventListener('click',report);
-  $('resetCamera').addEventListener('click',()=>twin?.reset());
+  $('resetCamera').addEventListener('click',()=>{twin?.reset();setViewActive('viewIso');});
+  const viewButtons=['viewIso','viewTop','viewFront'];
+  function setViewActive(id){for(const bid of viewButtons)$(bid)?.classList.toggle('active',bid===id);}
+  for(const [id,mode] of [['viewIso','iso'],['viewTop','top'],['viewFront','front']]){
+    $(id).addEventListener('click',()=>{twin?.setView(mode);setViewActive(id);});
+  }
+  $('focusIncident').addEventListener('click',()=>{const room=twin?.focusIncident();
+    if(room){selected=room;renderRoom();}
+    else $('focusIncident').title='먼저 사고 시나리오를 생성하세요.';
+  });
+  let tagsVisible=true;
+  $('toggleMarkers').addEventListener('click',()=>{
+    tagsVisible=!tagsVisible;twin?.setTagsVisible(tagsVisible);
+    $('toggleMarkers').textContent=tagsVisible?'표지 켜짐':'표지 꺼짐';
+    $('toggleMarkers').setAttribute('aria-pressed',String(tagsVisible));
+  });
   document.querySelectorAll('#policySwitch button').forEach(b=>b.addEventListener('click',()=>{stop();setPolicy(b.dataset.policy);}));
-  try{const health=await api('/api/health');if(!health.ok)throw new Error('health ok=false');
+  try{if(!API)throw new Error('VITE_API_URL이 설정되지 않았습니다. Vercel 프로젝트에 Render 서버의 https 주소를 등록한 뒤 Redeploy하세요.');const health=await api('/api/health');if(!health.ok)throw new Error('health ok=false');
     config=await api('/api/config');$('buildingCount').textContent=config.buildings.length;$('roomCount').textContent=Object.keys(config.rooms).length;$('typeCount').textContent=Object.keys(config.event_types).length;
     twin=createTwin($('twin3d'),config,id=>{selected=id;renderRoom();});renderRoom();renderIncidentOverlay();status(`백엔드 연결됨 · v${health.version}`);
   }catch(e){showError(`초기 연결 오류: ${e.message}`);$('generateBtn').disabled=true;}
